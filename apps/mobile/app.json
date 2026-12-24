@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Short News",
+    "slug": "short-news",
+    "scheme": "shortnews",
+    "version": "0.1.0",
+    "platforms": ["android"],
+    "android": {
+      "package": "app.shortnews.mobile",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive.png",
+        "backgroundColor": "#244EE8"
+      }
+    },
+    "plugins": ["expo-router", "expo-sqlite"],
+    "extra": {
+      "supportsRTL": true
+    },
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#244EE8"
+  }
+}

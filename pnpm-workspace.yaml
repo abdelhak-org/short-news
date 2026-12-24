@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+nodeLinker: hoisted
+allowBuilds:
+  "@parcel/watcher": false
+overrides:
+  react-dom: 19.3.0
+  "@react-native/metro-config": 0.88.2

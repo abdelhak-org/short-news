@@ -1,0 +1,20 @@
+{
+  "name": "short-news",
+  "private": true,
+  "packageManager": "pnpm@11.27.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "pnpm --filter mobile start",
+    "android": "pnpm --filter mobile android",
+    "api": "pnpm --filter api dev",
+    "check": "biome check . && pnpm -r typecheck && pnpm -r test",
+    "format": "biome check --write .",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2",
+    "typescript": "~6.0.0"
+  }
+}

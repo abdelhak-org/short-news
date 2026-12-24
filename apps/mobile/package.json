@@ -1,0 +1,36 @@
+{
+  "name": "mobile",
+  "private": true,
+  "version": "0.1.0",
+  "main": "expo-router/entry",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "typecheck": "tsc --noEmit",
+    "test": "jest --runInBand"
+  },
+  "jest": {
+    "preset": "jest-expo"
+  },
+  "dependencies": {
+    "expo": "~58.1.5",
+    "expo-router": "~58.1.2",
+    "expo-constants": "~58.0.16",
+    "expo-linking": "~58.0.18",
+    "expo-sqlite": "~58.0.20",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0",
+    "zustand": "^5",
+    "@tanstack/react-query": "^5"
+  },
+  "devDependencies": {
+    "@types/react": "^19",
+    "@types/jest": "^30",
+    "jest": "^30",
+    "jest-expo": "~58.0.18",
+    "@testing-library/react-native": "^14",
+    "@react-native/jest-preset": "0.88.2"
+  }
+}

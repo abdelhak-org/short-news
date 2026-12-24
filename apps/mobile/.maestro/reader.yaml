@@ -1,0 +1,23 @@
+appId: app.shortnews.mobile
+---
+- launchApp:
+    clearState: true
+- tapOn: "Sports"
+- scrollUntilVisible:
+    element: "Science"
+- tapOn: "Science"
+- scrollUntilVisible:
+    element: "Start reading"
+- tapOn: "Start reading"
+- assertVisible: "Paris Olympics put movement in the spotlight"
+- swipe:
+    direction: UP
+- scrollUntilVisible:
+    element: "Webb telescope opens a new window on star formation"
+- scrollUntilVisible:
+    element: "Save"
+- tapOn: "Save"
+- stopApp
+- launchApp
+- tapOn: "Saved"
+- assertVisible: "Webb telescope opens a new window on star formation"
