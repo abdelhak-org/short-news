@@ -9,6 +9,7 @@
     "start": "pnpm --filter mobile start",
     "android": "pnpm --filter mobile android",
     "api": "pnpm --filter api dev",
+    "db:check": "node apps/api/src/check-database.ts",
     "check": "biome check . && pnpm -r typecheck && pnpm -r test",
     "format": "biome check --write .",
     "test": "pnpm -r test"

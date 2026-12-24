@@ -18,3 +18,6 @@ apps/mobile/ios/
 
 # Local Expo connection QR code
 /expo-qr.png
+
+# Local database trust certificates
+/.local-db/

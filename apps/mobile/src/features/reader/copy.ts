@@ -4,6 +4,7 @@ export const tabs = ["home", "explore", "saved", "settings"] as const;
 export type Tab = (typeof tabs)[number];
 export const copy = {
   en: {
+    headlines: "Google News · Germany",
     light: "Light mode",
     interests: "Your interests",
     loading: "Loading stories",
@@ -48,6 +49,7 @@ export const copy = {
     },
   },
   de: {
+    headlines: "Google News · Deutschland",
     light: "Heller Modus",
     interests: "Deine Interessen",
     loading: "Artikel werden geladen",
@@ -92,6 +94,7 @@ export const copy = {
     },
   },
   ar: {
+    headlines: "أخبار Google · ألمانيا",
     light: "الوضع الفاتح",
     interests: "اهتماماتك",
     loading: "جارٍ تحميل الأخبار",

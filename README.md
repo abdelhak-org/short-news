@@ -23,6 +23,12 @@ cp -n apps/mobile/.env.example apps/mobile/.env
 - Expo uses its own files in `apps/mobile`. Only set `EXPO_PUBLIC_API_URL` there. Leave it empty for offline samples. For physical-device testing on a trusted network, set backend `HOST` to the computer's LAN address and point Expo at that address and port. Restart Expo and reload the app after editing. Public values are visible in the bundle. Keep database credentials, tokens and OpenAI settings out of mobile files.
 - Git ignores local environment files and includes both examples. The optional disposable database test still requires explicit `TEST_POSTGRES_PORT` and `TEST_POSTGRES_PASSWORD` in the test process.
 
+## Supabase connection
+
+In the [Supabase dashboard](https://supabase.com/dashboard), open the target project and choose **Connect → Session pooler**. Copy its PostgreSQL URI into `DATABASE_URL` in the root `.env`. Replace the password placeholder with the URL-encoded database password. Keep the URI out of Expo and Git.
+
+Run `pnpm db:check` to read the stories table through the API’s database client. This check refuses archive mode and never writes data. A new database needs `apps/api/migrations/001_stories.sql` applied once. Restart the API after changing the URI. The HTTP health check alone does not test the database.
+
 ## Phase 1 reader
 
 Choose a language and at least one interest. Home shows matching archive samples. Explore covers all categories. Settings applies language and appearance immediately and saves interest changes when you press the confirmation button. SQLite stores preferences, saved IDs and snapshots of remote stories on the device.

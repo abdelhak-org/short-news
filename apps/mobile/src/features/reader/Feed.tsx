@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
+  FlatList,
   Image,
   Linking,
   ScrollView,
@@ -17,8 +18,10 @@ import {
   type Topic,
   topics,
 } from "../../../../../shared/archive";
+import { personalPreview } from "../../config/env";
 import { copy, type Tab } from "./copy";
 import { Header } from "./Header";
+import { fetchHeadlines } from "./headlines";
 import { baseUrl, bookmark, fetchFeed, useReader } from "./reader";
 import { Button, Icon, Motion, Palette, styles } from "./ui";
 
@@ -320,6 +323,115 @@ function Pages({ stories }: { stories: Story[] }) {
 }
 
 export function Feed({ tab }: { tab: Exclude<Tab, "settings"> }) {
+  if (personalPreview && tab === "home") return <PersonalHeadlines />;
+  return <StoryFeed tab={tab} />;
+}
+
+function PersonalHeadlines() {
+  const { prefs } = useReader();
+  const t = copy[prefs.language];
+  const c = useContext(Palette);
+  const query = useQuery({
+    queryKey: ["personal-google-news-de"],
+    queryFn: ({ signal }) => fetchHeadlines(signal),
+    refetchInterval: 15 * 60 * 1000,
+    staleTime: 60000,
+    retry: 1,
+  });
+  const refresh = () => query.refetch();
+  return (
+    <View style={styles.page}>
+      <Header tab="home" busy={query.isFetching} onRefresh={refresh} />
+      <View style={styles.bar}>
+        <Text
+          accessibilityRole="header"
+          style={[styles.meta, { color: c.accent }]}
+        >
+          {t.headlines}
+        </Text>
+        {query.data && (
+          <Text style={[styles.meta, { color: c.sub }]}>
+            {query.data.length}
+          </Text>
+        )}
+      </View>
+      {query.isError && (
+        <View style={styles.bar}>
+          <Text
+            accessibilityRole="alert"
+            style={{ color: c.ink, flexShrink: 1 }}
+          >
+            {t.error}
+          </Text>
+          <Button
+            label={t.retry}
+            disabled={query.isFetching}
+            onPress={refresh}
+          />
+        </View>
+      )}
+      {query.isPending ? (
+        <Skeleton />
+      ) : (
+        <FlatList
+          data={query.data ?? []}
+          keyExtractor={(item) => item.url}
+          onRefresh={refresh}
+          refreshing={query.isRefetching}
+          contentContainerStyle={[styles.column, { paddingTop: 4, gap: 12 }]}
+          renderItem={({ item }) => (
+            <View
+              style={{
+                borderRadius: 18,
+                backgroundColor: c.surface,
+                borderWidth: 1,
+                borderColor: c.line,
+                padding: 16,
+                gap: 10,
+              }}
+            >
+              <View style={[styles.row, { justifyContent: "space-between" }]}>
+                <Text style={[styles.meta, { color: c.accent }]}>
+                  {item.publisher}
+                </Text>
+                <Text style={[styles.meta, { color: c.sub }]}>
+                  {new Date(item.date).toLocaleString(prefs.language, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
+                </Text>
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={{
+                  color: c.ink,
+                  fontWeight: "700",
+                  fontSize: 21,
+                  lineHeight: 28,
+                  direction: "ltr",
+                  textAlign: "left",
+                }}
+              >
+                {item.title}
+              </Text>
+              <View style={{ alignItems: "flex-start" }}>
+                <Button
+                  label={t.source}
+                  active
+                  onPress={() =>
+                    Linking.openURL(item.url).catch(() => Alert.alert(t.failed))
+                  }
+                />
+              </View>
+            </View>
+          )}
+        />
+      )}
+    </View>
+  );
+}
+
+function StoryFeed({ tab }: { tab: Exclude<Tab, "settings"> }) {
   const { prefs } = useReader();
   const t = copy[prefs.language];
   const c = useContext(Palette);

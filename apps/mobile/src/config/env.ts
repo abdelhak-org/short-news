@@ -20,3 +20,7 @@ export function apiUrl(raw?: string) {
 
 // Expo inlines public variables only when accessed by their literal name.
 export const baseUrl = apiUrl(process.env.EXPO_PUBLIC_API_URL);
+
+// Personal RSS reading is opt-in and unavailable in release builds.
+export const personalPreview =
+  __DEV__ && process.env.EXPO_PUBLIC_PERSONAL_RSS === "1";
