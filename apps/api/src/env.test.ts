@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { importerConfig, loadEnv, serverConfig } from "./config/env.ts";
+import { germanFeeds } from "./news/german-feeds.ts";
 import { collect } from "./news/providers.ts";
 
 test("mode files override defaults and runtime values win", (t) => {
@@ -86,4 +87,40 @@ test("importer validates limits, sources and named provider tokens before import
     },
     tokens.get(source.tokenEnv),
   );
+});
+
+test("German RSS presets require explicit rights and preserve publisher restrictions", () => {
+  const config = (entries: unknown[]) =>
+    importerConfig({
+      DATABASE_URL: "postgresql://localhost/test",
+      OPENAI_API_KEY: "fake",
+      OPENAI_MODEL: "test",
+      NEWS_SUMMARY_LIMIT: "1",
+      NEWS_SOURCES: JSON.stringify(entries),
+    }).sources;
+  assert.equal(germanFeeds.size, 15);
+  for (const [feed, preset] of germanFeeds) {
+    assert.equal(preset.rightsConfirmed, false);
+    assert.throws(
+      () => config([{ feed, rightsConfirmed: false }]),
+      /NEWS_SOURCES/,
+    );
+    const [source] = config([{ feed, rightsConfirmed: true }]);
+    assert.deepEqual(source, { ...preset, rightsConfirmed: true });
+    assert.equal(preset.rightsConfirmed, false);
+  }
+  for (const entry of [
+    { feed: "destatis" },
+    { feed: "unknown", rightsConfirmed: true },
+    { feed: "destatis", rightsConfirmed: true, articleHosts: ["other.test"] },
+  ])
+    assert.throws(() => config([entry]), /NEWS_SOURCES/);
+  const sources = config([
+    { feed: "tagesschau", rightsConfirmed: false },
+    { feed: "destatis", rightsConfirmed: true },
+    { feed: "golem", rightsConfirmed: true },
+  ]);
+  assert.equal(sources.length, 2);
+  assert.deepEqual(sources[0].articleHosts, ["www.destatis.de"]);
+  assert.deepEqual(sources[1].articleHosts, ["www.golem.de"]);
 });

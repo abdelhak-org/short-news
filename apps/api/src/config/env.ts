@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { parseEnv } from "node:util";
+import { inactiveFeed, resolveFeed } from "../news/german-feeds.ts";
 import { isSource, type Source } from "../news/source.ts";
 
 type Env = Record<string, string | undefined>;
@@ -61,13 +62,18 @@ function parseSources(raw: string): Source[] {
   }
   if (!Array.isArray(sources) || !sources.length)
     throw Error("NEWS_SOURCES must contain at least one source");
-  for (const [index, source] of sources.entries()) {
+  const active: Source[] = [];
+  for (const [index, entry] of sources.entries()) {
+    const source = resolveFeed(entry);
+    if (source === inactiveFeed) continue;
     if (!isSource(source))
       throw Error(
-        `Invalid NEWS_SOURCES[${index}]. Check source fields and rightsConfirmed.`,
+        `Invalid NEWS_SOURCES[${index}]. Check feed ID, source fields and rightsConfirmed.`,
       );
+    active.push(source);
   }
-  return sources;
+  if (!active.length) throw Error("NEWS_SOURCES has no confirmed sources");
+  return active;
 }
 
 export function importerConfig(env = loadEnv()) {

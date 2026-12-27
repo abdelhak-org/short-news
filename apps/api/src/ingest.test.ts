@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { archive } from "../../../shared/archive.ts";
+import { archive, isStory } from "../../../shared/archive.ts";
 import { ingest } from "./news/ingest.ts";
 import { collect, type Source } from "./news/providers.ts";
 import { memoryStore } from "./news/store.ts";
@@ -17,6 +17,14 @@ const source: Source = {
 };
 const sample =
   archive.find((s) => s.id === "ev-2024") ?? assert.fail("Missing EV fixture");
+test("each translation must have 40 to 70 words inclusive", () => {
+  for (const lang of ["en", "de", "ar"]) {
+    for (const count of [39, 40, 49, 70, 71]) {
+      const text = { ...sample.text, [lang]: ["Title", "word ".repeat(count)] };
+      assert.equal(isStory({ ...sample, text }), count >= 40 && count <= 70);
+    }
+  }
+});
 const body =
   "The International Energy Agency issued an outlook for the electric vehicle market in 2024. The agency forecast that global sales of electric cars would be around 17 million that year. This would represent more than one fifth of total car sales worldwide. In Europe the projected share of electric cars was about one quarter. The projection for the United States was about one in nine cars. The figures were projections, not confirmed sales results.";
 const rss = `<rss><channel><item><link>${sample.url}?utm_source=test</link><pubDate>Tue, 23 Apr 2024 10:00:00 GMT</pubDate><description><![CDATA[<p>${body}</p>]]></description></item></channel></rss>`;

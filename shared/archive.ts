@@ -175,7 +175,7 @@ export function isStory(value: unknown): value is Story {
       )
         return false;
       const n = pair[1].trim().split(/\s+/).length;
-      return n >= 50 && n <= 70;
+      return n >= 40 && n <= 70;
     })
   );
 }

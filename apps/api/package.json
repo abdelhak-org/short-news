@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "ingest": "node src/news/run.ts",
+    "ingest:watch": "node src/news/run.ts --watch",
     "dev": "node --watch src/index.ts",
     "start": "node src/index.ts",
     "typecheck": "tsc --noEmit",

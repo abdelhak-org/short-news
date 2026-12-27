@@ -4,6 +4,7 @@ import { archive } from "../../../../../shared/archive";
 import { copy } from "./copy";
 import { Feed } from "./Feed";
 import { fetchFeed, useReader } from "./reader";
+import { Welcome } from "./Welcome";
 
 jest.mock("expo-sqlite/kv-store", () => ({
   getItemSync: () => null,
@@ -33,6 +34,33 @@ test("refresh failure retains articles and a successful empty retry clears them"
   await fireEvent.press(screen.getByText(copy.en.retry));
   expect(await screen.findByText(copy.en.empty)).toBeOnTheScreen();
   expect(screen.queryByText(copy.en.error)).toBeNull();
+});
+
+test("readers can explore live stories from empty Home without changing interests", async () => {
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: Infinity } },
+  });
+  const story = {
+    ...archive[0],
+    sample: false,
+    id: "live",
+    publisher: "Example News",
+  };
+  jest
+    .mocked(fetchFeed)
+    .mockResolvedValueOnce([])
+    .mockResolvedValueOnce([story]);
+  useReader.getState().update({ interests: ["gaming"] });
+  await render(
+    <QueryClientProvider client={client}>
+      <Welcome />
+    </QueryClientProvider>,
+  );
+  await fireEvent.press(await screen.findByText(copy.en.showAll));
+  expect(
+    await screen.findByText(/AI summary · Example News/),
+  ).toBeOnTheScreen();
+  expect(useReader.getState().prefs.interests).toEqual(["gaming"]);
 });
 
 test("a pending initial request displays a labeled loading state", async () => {

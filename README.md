@@ -59,6 +59,33 @@ The API and importer are separate processes. Run the server as usual to read sto
 
 RSS items need link, pubDate and description. For `format` set to `json`, provide an endpoint returning an articles array with url, publishedAt, content and optional urlToImage. A bearer token can be supplied through a variable named in `tokenEnv` with prefix `NEWS_TOKEN_`. Sources need at least 70 words of usable text. The importer keeps original URLs, strips common tracking parameters for identity and skips previously stored IDs. Different URLs covering the same event are still separate stories.
 
+### German RSS presets
+
+The [source catalog](apps/api/src/news/german-feeds.ts) includes 15 inactive feeds. Use a preset in the root `.env` alongside any custom sources. For example, this entry stays inactive and will fail validation until permissions are confirmed.
+
+```dotenv
+NEWS_SOURCES='[{"feed":"destatis","rightsConfirmed":false}]'
+```
+
+After verifying permissions for an entire feed, change its flag to `true`. Known presets with `false` stay inactive alongside enabled feeds. Unknown IDs, malformed entries and unconfirmed custom sources stop the batch. At least one confirmed source is required. Presets accept only these two fields and exclude images.
+
+Run `pnpm --filter api ingest` for one batch. The optional `pnpm --filter api ingest:watch` starts a batch immediately, waits 15 minutes after completion and reloads the settings before the next batch. Stop it with Ctrl+C. Run only one importer at a time. Each batch can incur up to `NEWS_SUMMARY_LIMIT` paid requests. This limit resets each batch. Do not enable a whole feed based on review of individual articles.
+
+The app labels imported stories as AI summaries and accepts 40–70 words per language. When no live stories match the selected topics, “See all stories” opens Explore without changing the saved interests.
+
+| Topic | Feed IDs |
+| --- | --- |
+| Business | `destatis`, `tagesschau-business` |
+| Politics | `bundesregierung`, `bundestag`, `tagesschau-politics`, `netzpolitik` |
+| Science | `scinexx` |
+| Technology | `basic-thinking`, `golem` |
+| World | `tagesschau-world`, `tagesschau`, `deutschlandfunk` |
+| Health | `tagesschau-health` |
+| Environment | `tagesschau-environment` |
+| Sports | `sportschau` |
+
+General feeds use the World category. Destatis covers several statistical topics. Check topic fit before publication. Many feeds only supply short previews, so a successful fetch may yield zero eligible stories. Check [Destatis attribution and modification rules](https://www.destatis.de/DE/Service/Impressum/copyright-allgemein.html) and [Tagesschau publication restrictions](https://www.tagesschau.de/mehr/rss-feeds/index.html) before use.
+
 ## Device checks
 
 On a disposable Android test install, run `maestro test apps/mobile/.maestro/reader.yaml`. This clears the app's local data. The flow checks English onboarding, scrolling and reopening a bookmark after restart. Also check German and Arabic with enlarged text, right-to-left navigation, native sharing and browser handoff on a device.

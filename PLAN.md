@@ -22,7 +22,7 @@ Short News — Mobile App Plan
    Saved — Revisit bookmarked articles
    Settings — Manage preferences, notifications and appearance
 4. News card design
-   Show one story per screen. Swipe up for the next story. Each card includes an image, category, publication time, headline, 50–70 word summary, source, original article link, and controls to save and share.
+   Show one story per screen. Swipe up for the next story. Each card includes an image, category, publication time, headline, 40–70 word summary, source, original article link, and controls to save and share.
 
    ```text
    ┌─────────────────────────────┐
@@ -35,7 +35,7 @@ Short News — Mobile App Plan
    │                             │
    │  A short summary explaining │
    │  the most important facts   │
-   │  in approximately 50–70     │
+   │  in approximately 40–70     │
    │  words.                     │
    │                             │
    │  Source: Example News       │
@@ -106,8 +106,11 @@ Short News — Mobile App Plan
 - [x] Labeled historical samples with publisher links, native sharing, vertical navigation and light/dark appearance
 - [x] Local preference and bookmark storage, optional archive refresh and error recovery
 - [ ] Verify device gestures, SQLite persistence, Arabic layout, large text and native actions on Android
+- [x] Add 15 German RSS presets to the importer for individual review and opt-in
 - [ ] Select sources and verify permissions for summarization, translation, display and imagery
 - [x] Implement RSS and JSON ingestion, URL deduplication, structured summaries and PostgreSQL storage
 - [x] Connect filtered API feeds, optional image URLs and saved story snapshots
-- [ ] Verify approved provider formats, live summary quality and hosted Supabase access. Set refresh schedule and budget after reviewing provider limits.
+- [x] Review five Destatis RSS stories in three languages and verify Supabase storage and filtered API responses
+- [x] Add an optional importer that waits 15 minutes between batches
+- [ ] Confirm ongoing provider permissions, summary quality controls and spending limits before enabling recurring imports
 - [ ] Connect live personalized results and licensed images, then verify refresh and recovery on device

@@ -139,7 +139,7 @@ export function Welcome() {
             {onboarding || tab === "settings" ? (
               <Preferences finish={() => setTab("home")} />
             ) : (
-              <Feed key={tab} tab={tab} />
+              <Feed key={tab} tab={tab} onExplore={() => setTab("explore")} />
             )}
           </Entrance>
         </Motion.Provider>
