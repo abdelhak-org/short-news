@@ -1,13 +1,14 @@
-import Storage from "expo-sqlite/kv-store";
-import { create } from "zustand";
+import { requestFeed } from "@short-news/api-client";
 import {
-  archive,
   isStory,
   type Language,
   type Story,
   type Topic,
   topics,
-} from "../../../../../shared/archive";
+} from "@short-news/contracts";
+import Storage from "expo-sqlite/kv-store";
+import { create } from "zustand";
+import { archive } from "../../../../../shared/archive";
 import { baseUrl } from "../../config/env";
 import { languages } from "./copy";
 
@@ -92,16 +93,5 @@ export async function fetchFeed(
   endpoint = baseUrl,
 ): Promise<Story[]> {
   if (!endpoint) return archive;
-  const query = interests.length ? `?topics=${interests.join(",")}` : "";
-  const response = await fetch(`${endpoint}/feed${query}`, { signal });
-  if (!response.ok) throw Error("Feed unavailable");
-  const items: unknown = await response.json();
-  if (
-    !Array.isArray(items) ||
-    items.length > 30 ||
-    !items.every(isStory) ||
-    new Set(items.map((s) => s.id)).size !== items.length
-  )
-    throw Error("Invalid feed");
-  return items;
+  return requestFeed(endpoint, interests, signal);
 }

@@ -1,4 +1,4 @@
-import { isStory, type Story } from "../../../../shared/archive.ts";
+import { isStory, type Story } from "@short-news/contracts";
 import { type Article, collect, type Source } from "./providers.ts";
 import type { Store } from "./store.ts";
 

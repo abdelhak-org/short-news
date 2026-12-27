@@ -1,4 +1,4 @@
-import type { Topic } from "../../../../shared/archive.ts";
+import type { Topic } from "@short-news/contracts";
 import type { Source } from "./source.ts";
 
 function rss(

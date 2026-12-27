@@ -1,4 +1,4 @@
-import { isHttps, type Topic, topics } from "../../../../shared/archive.ts";
+import { isHttps, type Topic, topics } from "@short-news/contracts";
 export type Source = {
   format: "rss" | "json";
   url: string;

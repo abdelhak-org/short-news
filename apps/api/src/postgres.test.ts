@@ -26,6 +26,15 @@ test("migration, deduplication and topic filtering on disposable PostgreSQL", {
       "utf8",
     ),
   );
+  await sql.unsafe(
+    await readFile(
+      new URL(
+        "../migrations/20261227201111_order_stories_by_import.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   const store = postgresStore(sql);
   for (const s of archive) {
     assert.equal(await store.insert(s), true);
@@ -34,9 +43,20 @@ test("migration, deduplication and topic filtering on disposable PostgreSQL", {
   }
   assert.deepEqual(
     await store.list(["science", "sports"]),
-    archive.filter((s) =>
-      s.topics.some((t) => t === "science" || t === "sports"),
+    [...archive]
+      .reverse()
+      .filter((s) => s.topics.some((t) => t === "science" || t === "sports")),
+  );
+  assert.deepEqual(await store.list([]), [...archive].reverse());
+  await sql`UPDATE short_news.stories SET imported_at=NULL`;
+  assert.deepEqual(
+    await store.list([]),
+    [...archive].sort(
+      (a, b) =>
+        Date.parse(b.date) - Date.parse(a.date) || a.id.localeCompare(b.id),
     ),
   );
-  assert.equal((await store.list([])).length, archive.length);
+  const late = { ...archive[0], id: "late", date: "2000-01-01T00:00:00Z" };
+  await store.insert(late);
+  assert.deepEqual((await store.list([]))[0], late);
 });

@@ -21,3 +21,11 @@ apps/mobile/ios/
 
 # Local database trust certificates
 /.local-db/
+
+apps/web/.next/
+apps/web/next-env.d.ts
+
+apps/web/public/sw.js
+
+# Local RSS downloads
+/.news-cache/

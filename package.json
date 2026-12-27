@@ -9,10 +9,15 @@
     "start": "pnpm --filter mobile start",
     "android": "pnpm --filter mobile android",
     "api": "pnpm --filter api dev",
+    "api:live": "node apps/api/src/index.ts --live",
+    "live:check": "node apps/web/live-check.ts",
     "db:check": "node apps/api/src/check-database.ts",
     "check": "biome check . && pnpm -r typecheck && pnpm -r test",
     "format": "biome check --write .",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "web": "pnpm --filter web dev",
+    "web:build": "pnpm --filter web build",
+    "web:start": "pnpm --filter web start"
   },
   "devDependencies": {
     "@biomejs/biome": "^2",

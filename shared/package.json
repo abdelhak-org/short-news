@@ -1,4 +1,8 @@
 {
   "type": "module",
-  "private": true
+  "private": true,
+  "name": "@short-news/archive",
+  "dependencies": {
+    "@short-news/contracts": "workspace:*"
+  }
 }

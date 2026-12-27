@@ -1,4 +1,4 @@
-import type { Story } from "../../../../shared/archive.ts";
+import type { Story } from "@short-news/contracts";
 import type { Article } from "./providers.ts";
 
 const translation = {

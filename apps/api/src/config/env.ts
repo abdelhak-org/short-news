@@ -44,8 +44,10 @@ function postgresUrl(value: string) {
   return value;
 }
 
-export function serverConfig(env = loadEnv()) {
-  const database = env.DATABASE_URL?.trim();
+export function serverConfig(env = loadEnv(), requireDatabase = false) {
+  const database = requireDatabase
+    ? required(env, "DATABASE_URL")
+    : env.DATABASE_URL?.trim();
   return {
     host: env.HOST?.trim() || "127.0.0.1",
     port: integer(env.PORT?.trim() ?? "3000", "PORT", 65535),
@@ -85,10 +87,23 @@ export function importerConfig(env = loadEnv()) {
     "NEWS_SUMMARY_LIMIT",
     100,
   );
+  return { databaseUrl, apiKey, model, limit, ...sourceConfig(env) };
+}
+
+export function sourceConfig(env = loadEnv()) {
   const sources = parseSources(required(env, "NEWS_SOURCES"));
   const tokens = new Map<string, string>();
   for (const source of sources)
     if (source.tokenEnv)
       tokens.set(source.tokenEnv, required(env, source.tokenEnv));
-  return { databaseUrl, apiKey, model, limit, sources, tokens };
+  return { sources, tokens };
+}
+
+// A manual batch allowance does not authorize recurring API use.
+export function scheduledConfig(env = loadEnv()) {
+  const raw = env.NEWS_SCHEDULED_SUMMARY_LIMIT?.trim();
+  if (!raw || raw === "0") return null;
+  const config = importerConfig(env);
+  const limit = integer(raw, "NEWS_SCHEDULED_SUMMARY_LIMIT", config.limit);
+  return { ...config, limit };
 }

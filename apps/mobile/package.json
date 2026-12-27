@@ -23,7 +23,10 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.31.0",
     "zustand": "^5",
-    "@tanstack/react-query": "^5"
+    "@tanstack/react-query": "^5",
+    "@short-news/contracts": "workspace:*",
+    "@short-news/api-client": "workspace:*",
+    "@short-news/i18n": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19",

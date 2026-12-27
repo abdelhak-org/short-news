@@ -1,0 +1,45 @@
+name: Short News checks
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: short_news_test
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d short_news_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+        env:
+          TEST_POSTGRES_PORT: ${{ job.services.postgres.ports[5432] }}
+          TEST_POSTGRES_PASSWORD: local-ci-only
+      - run: pnpm web:build
+      - name: Check production web routes and offline assets against archive data
+        env:
+          DATABASE_URL: ""
+        run: |
+          node apps/api/src/index.ts &
+          api=$!
+          node node_modules/next/dist/bin/next start apps/web -p 3001 &
+          web=$!
+          trap 'kill "$web" "$api" || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:3000/health
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://localhost:3001/manifest.webmanifest
+          pnpm --filter web smoke
+      - run: pnpm --filter mobile exec expo export --platform android

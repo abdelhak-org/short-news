@@ -1,13 +1,9 @@
-import { arrayOverlaps, asc, desc, eq } from "drizzle-orm";
+import { isStory, type Story, type Topic } from "@short-news/contracts";
+import { arrayOverlaps, asc, desc, eq, sql } from "drizzle-orm";
 import { jsonb, pgSchema, text, timestamp } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import {
-  archive,
-  isStory,
-  type Story,
-  type Topic,
-} from "../../../../shared/archive.ts";
+import { archive } from "../../../../shared/archive.ts";
 
 export interface Store {
   has(id: string): Promise<boolean>;
@@ -16,6 +12,7 @@ export interface Store {
 }
 export function memoryStore(seed: Story[] = archive): Store {
   const stories = new Map(seed.map((s) => [s.id, s]));
+  const imported = new Map<string, number>();
   return {
     async has(id) {
       return stories.has(id);
@@ -23,6 +20,7 @@ export function memoryStore(seed: Story[] = archive): Store {
     async insert(s) {
       if (stories.has(s.id)) return false;
       stories.set(s.id, s);
+      imported.set(s.id, imported.size + 1);
       return true;
     },
     async list(topics) {
@@ -32,7 +30,9 @@ export function memoryStore(seed: Story[] = archive): Store {
         )
         .sort(
           (a, b) =>
-            Date.parse(b.date) - Date.parse(a.date) || a.id.localeCompare(b.id),
+            (imported.get(b.id) ?? 0) - (imported.get(a.id) ?? 0) ||
+            Date.parse(b.date) - Date.parse(a.date) ||
+            a.id.localeCompare(b.id),
         )
         .slice(0, 30);
     },
@@ -40,6 +40,9 @@ export function memoryStore(seed: Story[] = archive): Store {
 }
 const table = pgSchema("short_news").table("stories", {
   id: text().primaryKey(),
+  importedAt: timestamp("imported_at", { withTimezone: true }).default(
+    sql`clock_timestamp()`,
+  ),
   publishedAt: timestamp("published_at", { withTimezone: true }).notNull(),
   topics: text().array().notNull(),
   story: jsonb().$type<Story>().notNull(),
@@ -83,7 +86,11 @@ export function postgresStore(client: postgres.Sql) {
         .where(
           interests.length ? arrayOverlaps(table.topics, interests) : undefined,
         )
-        .orderBy(desc(table.publishedAt), asc(table.id))
+        .orderBy(
+          sql`${table.importedAt} DESC NULLS LAST`,
+          desc(table.publishedAt),
+          asc(table.id),
+        )
         .limit(30);
       return rows.map((r) => r.story).filter(isStory);
     },

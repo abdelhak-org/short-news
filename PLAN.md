@@ -59,6 +59,8 @@ Short News — Mobile App Plan
    Use sources that permit summarization and display. Include attribution and a link to the original article on every card.
 6. Approved technology
    pnpm monorepo, strict TypeScript and Biome
+   Web and installable PWA — Next.js with localized English, German and Arabic routes
+   Shared API — Mobile and web use the same Fastify endpoints and Zod contracts
    Mobile app — React Native + Expo Router, StyleSheet, Zustand, TanStack Query and SQLite
    Language — TypeScript
    Backend — Node.js + Fastify
@@ -92,6 +94,7 @@ Short News — Mobile App Plan
    Premium subscription
 8. Confirmed launch decisions
    International audience, production-ready Android first
+   Separate Next.js web app and installable PWA in the existing monorepo. See the [web development plan](WEB_PWA_PLAN.md).
    English, German and Arabic with right-to-left layouts
    No account required and no social features
    Flexible infrastructure budget, no fixed deadline

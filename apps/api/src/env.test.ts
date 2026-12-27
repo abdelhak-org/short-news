@@ -4,7 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { pathToFileURL } from "node:url";
-import { importerConfig, loadEnv, serverConfig } from "./config/env.ts";
+import {
+  importerConfig,
+  loadEnv,
+  scheduledConfig,
+  serverConfig,
+} from "./config/env.ts";
 import { germanFeeds } from "./news/german-feeds.ts";
 import { collect } from "./news/providers.ts";
 
@@ -38,6 +43,15 @@ test("archive server needs no credentials and rejects invalid settings", () => {
     message: "DATABASE_URL must be a PostgreSQL connection URL",
   });
   assert.throws(() => importerConfig({}), /DATABASE_URL/);
+});
+test("live startup requires database configuration and cannot fall back to samples", () => {
+  for (const DATABASE_URL of [undefined, "", "  "])
+    assert.throws(
+      () => serverConfig({ DATABASE_URL }, true),
+      /Missing DATABASE_URL/,
+    );
+  const DATABASE_URL = "postgresql://localhost/short_news";
+  assert.equal(serverConfig({ DATABASE_URL }, true).databaseUrl, DATABASE_URL);
 });
 test("importer validates limits, sources and named provider tokens before importing", async () => {
   const source = {
@@ -123,4 +137,35 @@ test("German RSS presets require explicit rights and preserve publisher restrict
   assert.equal(sources.length, 2);
   assert.deepEqual(sources[0].articleHosts, ["www.destatis.de"]);
   assert.deepEqual(sources[1].articleHosts, ["www.golem.de"]);
+});
+
+test("scheduled imports require a recurring allowance and approved sources", () => {
+  const env = {
+    DATABASE_URL: "postgresql://localhost/test",
+    OPENAI_API_KEY: "fake",
+    OPENAI_MODEL: "test",
+    NEWS_SUMMARY_LIMIT: "10",
+    NEWS_SOURCES: JSON.stringify([{ feed: "destatis", rightsConfirmed: true }]),
+  };
+  assert.equal(scheduledConfig(env), null);
+  assert.equal(
+    scheduledConfig({ ...env, NEWS_SCHEDULED_SUMMARY_LIMIT: "0" }),
+    null,
+  );
+  const active = { ...env, NEWS_SCHEDULED_SUMMARY_LIMIT: "1" };
+  assert.equal(scheduledConfig(active)?.limit, 1);
+  assert.throws(
+    () =>
+      scheduledConfig({
+        ...active,
+        NEWS_SOURCES: JSON.stringify([
+          { feed: "destatis", rightsConfirmed: false },
+        ]),
+      }),
+    /no confirmed sources/,
+  );
+  assert.throws(
+    () => scheduledConfig({ ...active, NEWS_SCHEDULED_SUMMARY_LIMIT: "11" }),
+    /NEWS_SCHEDULED_SUMMARY_LIMIT/,
+  );
 });

@@ -1,29 +1,13 @@
-export const topics = [
-  "world",
-  "politics",
-  "business",
-  "tech",
-  "ai",
-  "sports",
-  "science",
-  "health",
-  "entertainment",
-  "gaming",
-  "cars",
-  "environment",
-] as const;
-export type Topic = (typeof topics)[number];
-export type Language = "en" | "de" | "ar";
-export type Story = {
-  sample?: boolean;
-  imageUrl?: string;
-  id: string;
-  topics: Topic[];
-  date: string;
-  publisher: string;
-  url: string;
-  text: Record<Language, [string, string]>;
-};
+import type { Story } from "@short-news/contracts";
+
+export {
+  isHttps,
+  isStory,
+  type Language,
+  type Story,
+  type Topic,
+  topics,
+} from "@short-news/contracts";
 
 export const archive: Story[] = [
   {
@@ -137,45 +121,3 @@ export const archive: Story[] = [
     },
   },
 ];
-
-export function isHttps(value: unknown): value is string {
-  return (
-    typeof value === "string" &&
-    value.length <= 2048 &&
-    /^https:\/\/[a-z0-9.-]+(\/[^\s\\]*)?$/i.test(value)
-  );
-}
-export function isStory(value: unknown): value is Story {
-  if (!value || typeof value !== "object") return false;
-  const s = value as Partial<Story>;
-  return (
-    typeof s.id === "string" &&
-    /^[a-z0-9-]{1,80}$/.test(s.id) &&
-    (s.sample === undefined || typeof s.sample === "boolean") &&
-    typeof s.publisher === "string" &&
-    s.publisher.trim().length > 0 &&
-    s.publisher.length <= 120 &&
-    isHttps(s.url) &&
-    (s.imageUrl === undefined || isHttps(s.imageUrl)) &&
-    typeof s.date === "string" &&
-    Number.isFinite(Date.parse(s.date)) &&
-    Array.isArray(s.topics) &&
-    s.topics.length > 0 &&
-    s.topics.length <= topics.length &&
-    s.topics.every((t) => topics.includes(t)) &&
-    (["en", "de", "ar"] as const).every((lang) => {
-      const pair = s.text?.[lang];
-      if (
-        !Array.isArray(pair) ||
-        pair.length !== 2 ||
-        !pair.every(
-          (v) => typeof v === "string" && v.trim() && v.length <= 2000,
-        ) ||
-        pair[0].length > 180
-      )
-        return false;
-      const n = pair[1].trim().split(/\s+/).length;
-      return n >= 40 && n <= 70;
-    })
-  );
-}

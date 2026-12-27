@@ -1,0 +1,17 @@
+{
+  "name": "@short-news/api-client",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "main": "./index.ts",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test *.test.ts"
+  },
+  "dependencies": {
+    "@short-news/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^24"
+  }
+}

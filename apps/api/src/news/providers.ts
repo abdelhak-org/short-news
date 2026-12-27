@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
+import { isHttps, type Story } from "@short-news/contracts";
 import { SaxesParser } from "saxes";
-import { isHttps, type Story } from "../../../../shared/archive.ts";
 
 import { isSource, type Source } from "./source.ts";
 
