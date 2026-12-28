@@ -11,7 +11,12 @@ export default async function Layout({
 }) {
   const locale = localeFor((await params).locale);
   return (
-    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+    // Extensions such as TransOver add attributes to <html> before hydration.
+    <html
+      lang={locale}
+      dir={locale === "ar" ? "rtl" : "ltr"}
+      suppressHydrationWarning
+    >
       <body>
         <Shell locale={locale} t={await dictionary(locale)}>
           {children}
