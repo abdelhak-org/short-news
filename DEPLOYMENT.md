@@ -48,3 +48,31 @@ Expo references cover [monorepos](https://docs.expo.dev/build-reference/build-wi
 - [ ] Run the [production checks](README.md#installation-and-offline-reading) against a stable archive preview. Verify actual live story IDs, source links and publication dates separately in staging.
 - [ ] Install on Android and iPhone. Check a cold offline launch, language and direction, Saved, reconnect and a two-tab upgrade. Accept the update in one tab and confirm the second remains usable.
 - [ ] Rehearse restoring the previous web build and its worker together. Reload when prompted and confirm saved stories survive. Avoid clearing site storage during rollback.
+
+## Hostinger API and Vercel web release
+
+1. From the repository root with Node 24 and pnpm 11.27.0, run
+   `pnpm install --frozen-lockfile`, `pnpm check` and `node ops/package-hostinger.mjs`.
+   The timestamped ZIP in `dist/` contains API source, shared contracts, the
+   archive dependency, a Node entry point and npm manifests. It reads tracked
+   TypeScript files from the working tree. Review local edits before packaging.
+2. On a Hostinger plan with Node.js support, create a dedicated API web app
+   and upload that ZIP. Select Node 24, npm, entry file `server.js` and
+   `npm start` if a start command is requested. No compilation is required.
+   Use the platform port. Set `NODE_ENV=production` and the server-only
+   Supabase `DATABASE_URL` in the hosting dashboard. Keep importer keys off
+   this service. For a VPS, use the same release with `npm ci`, a supervised
+   `npm start`, a loopback HOST and a TLS reverse proxy.
+3. Before connecting Vercel, verify HTTPS on the API hostname. Test
+   `/health`, `/feed` and `/feed?topics=science`. Confirm real story IDs,
+   dates and sources. The API does not run scheduled imports.
+4. Import the Git repository into Vercel with root `apps/web`, Next.js,
+   Node 24, access to files outside the root, and the default output directory.
+   Use Corepack with the root packageManager version. The build in
+   `apps/web/vercel.json` includes the service worker generator.
+   Set `API_ORIGIN` to the Hostinger HTTPS origin without a path,
+   `SITE_ORIGIN` to the public web origin and `NEXT_PUBLIC_OFFLINE_FEED=false`.
+   Set separate origins for Preview and Production. Rebuild after changes.
+5. Run `pnpm live:check` with both deployed origins exported in the shell.
+   Check the localized pages, saved stories and offline assets before promoting
+   the tested branch. Keep the prior API ZIP and web deployment for rollback.
