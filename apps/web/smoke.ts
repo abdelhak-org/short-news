@@ -66,7 +66,15 @@ const assets: string[] = JSON.parse(
 );
 assert.ok(assets.includes("/offline"));
 for (const icon of manifest.icons) assert.ok(assets.includes(icon.src));
-for (const path of assets) {
+const offline = await fetch(`${site}/offline`);
+assert.equal(offline.status, 200);
+const html = await offline.text();
+const chunks = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)]
+  .map((match) => match[1].replaceAll("&amp;", "&"))
+  .filter((path) => /\.(js|css)$/.test(new URL(path, site).pathname));
+for (const ext of [".js", ".css"])
+  assert.ok(chunks.some((path) => new URL(path, site).pathname.endsWith(ext)));
+for (const path of new Set([...assets, ...chunks])) {
   assert.match(
     path,
     /^\/(offline$|manifest\.webmanifest$|icons\/|_next\/static\/)/,

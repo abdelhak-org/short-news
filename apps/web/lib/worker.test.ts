@@ -8,7 +8,8 @@ const source = readFileSync(
   "utf8",
 );
 const origin = "https://reader.example";
-function worker(windows: number) {
+function worker(windows: number, html = "") {
+  const stored = new Set<string>();
   const listeners: Record<string, (event: unknown) => void> = {};
   const current = "short-news-shell-new";
   const old = "short-news-shell-old";
@@ -16,8 +17,14 @@ function worker(windows: number) {
   runInNewContext(source, {
     URL,
     Response,
+    Request: class {
+      url: string;
+      constructor(url: string) {
+        this.url = url;
+      }
+    },
     CACHE: current,
-    ASSETS: ["/offline", "/_next/static/new.js"],
+    ASSETS: ["/offline"],
     self: {
       location: { origin },
       clients: { matchAll: async () => Array(windows), claim: async () => {} },
@@ -29,9 +36,26 @@ function worker(windows: number) {
       throw Error("offline");
     },
     caches: {
+      open: async () => ({
+        addAll: async (requests: Request[]) => {
+          for (const request of requests) stored.add(request.url);
+        },
+        match: async () => new Response(html),
+      }),
       keys: async () => [...keys],
       delete: async (key: string) => keys.delete(key),
-      match: async (path: string, { cacheName }: { cacheName: string }) => {
+      match: async (
+        input: string | Request,
+        { cacheName }: { cacheName: string },
+      ) => {
+        if (
+          typeof input !== "string" &&
+          cacheName === current &&
+          stored.has(input.url)
+        )
+          return "new chunk";
+        const path =
+          typeof input === "string" ? input : new URL(input.url).pathname;
         if (cacheName === current && path === "/offline") return "reader";
         if (cacheName === old && path === "/_next/static/old.js")
           return "old chunk";
@@ -87,4 +111,26 @@ test("updates preserve the previous shell for open tabs and leave unrelated cach
         "old chunk",
       );
   }
+});
+
+test("install caches deployed chunks with their query strings", async () => {
+  const { dispatch } = worker(
+    1,
+    '<link href="/_next/static/app.css"><script src="/_next/static/app.js?dpl=abc"></script>',
+  );
+  await dispatch("install");
+  for (const path of ["/_next/static/app.css", "/_next/static/app.js?dpl=abc"])
+    assert.equal(await dispatch("fetch", path, "cors"), "new chunk");
+});
+test("an incomplete reader fails installation and preserves the old cache", async () => {
+  const { dispatch, keys } = worker(
+    1,
+    '<script src="/_next/static/app.js"></script>',
+  );
+  await assert.rejects(
+    Promise.resolve(dispatch("install")),
+    /Missing offline reader assets/,
+  );
+  assert.ok(keys.has("short-news-shell-old"));
+  assert.ok(!keys.has("short-news-shell-new"));
 });

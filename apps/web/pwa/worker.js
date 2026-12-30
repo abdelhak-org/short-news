@@ -1,14 +1,30 @@
-// The production build prepends CACHE and ASSETS for this specific export.
+// Discover the deployed reader's chunks from the exact HTML saved for offline use.
+async function installReader() {
+  const cache = await caches.open(CACHE);
+  const reload = (url) => new Request(url, { cache: "reload" });
+  try {
+    await cache.addAll(ASSETS.map(reload));
+    const page = await cache.match("/offline");
+    const html = await page.text();
+    const chunks = new Set();
+    for (const [, path] of html.matchAll(
+      /(?:src|href)="(\/_next\/static\/[^"?#]+\.(?:js|css)(?:\?[^"]*)?)"/g,
+    )) {
+      const url = new URL(path.replaceAll("&amp;", "&"), self.location.origin);
+      if (url.pathname.startsWith("/_next/static/")) chunks.add(url.href);
+    }
+    for (const ext of [".js", ".css"]) {
+      if (![...chunks].some((url) => new URL(url).pathname.endsWith(ext)))
+        throw Error("Missing offline reader assets");
+    }
+    await cache.addAll([...chunks].map(reload));
+  } catch (error) {
+    await caches.delete(CACHE);
+    throw error;
+  }
+}
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) =>
-        cache.addAll(
-          ASSETS.map((url) => new Request(url, { cache: "reload" })),
-        ),
-      ),
-  );
+  event.waitUntil(installReader());
 });
 self.addEventListener("message", (event) => {
   if (event.data === "activate") event.waitUntil(self.skipWaiting());
@@ -61,12 +77,14 @@ self.addEventListener("fetch", (event) => {
         }
       })(),
     );
-  } else if (path.startsWith("/_next/static/") && !ASSETS.includes(path)) {
+  } else if (path.startsWith("/_next/static/")) {
     event.respondWith(
       (async () => {
+        const current = await caches.match(request, { cacheName: CACHE });
+        if (current) return current;
         for (const key of await caches.keys()) {
           if (!key.startsWith("short-news-shell-") || key === CACHE) continue;
-          const old = await caches.match(path, { cacheName: key });
+          const old = await caches.match(request, { cacheName: key });
           if (old) return old;
         }
         return fetch(request);
