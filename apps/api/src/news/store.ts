@@ -30,8 +30,8 @@ export function memoryStore(seed: Story[] = archive): Store {
         )
         .sort(
           (a, b) =>
-            (imported.get(b.id) ?? 0) - (imported.get(a.id) ?? 0) ||
             Date.parse(b.date) - Date.parse(a.date) ||
+            (imported.get(b.id) ?? 0) - (imported.get(a.id) ?? 0) ||
             a.id.localeCompare(b.id),
         )
         .slice(0, 30);
@@ -87,8 +87,8 @@ export function postgresStore(client: postgres.Sql) {
           interests.length ? arrayOverlaps(table.topics, interests) : undefined,
         )
         .orderBy(
-          sql`${table.importedAt} DESC NULLS LAST`,
           desc(table.publishedAt),
+          sql`${table.importedAt} DESC NULLS LAST`,
           asc(table.id),
         )
         .limit(30);

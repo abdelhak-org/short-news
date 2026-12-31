@@ -481,12 +481,28 @@
   margin-bottom: 20px;
 }
 .pwaHelp {
-  line-height: 1.55;
-  max-width: 38ch;
-  margin-top: 12px;
-}
-.pwaHelp summary {
-  cursor: pointer;
-  font-weight: 600;
+  background: var(--tint);
   color: var(--accent);
+  text-align: center;
+}
+.installButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-weight: 700;
+}
+.pwaHelp p {
+  margin: auto;
+  width: min(52ch, 92%);
+  padding-bottom: 14px;
+  color: var(--ink);
+  line-height: 1.6;
+}
+@media (display-mode: standalone) {
+  .pwaHelp {
+    display: none;
+  }
 }

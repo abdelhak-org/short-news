@@ -5,7 +5,6 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { refreshInterval } from "../lib/refresh";
-import { Install } from "./Pwa";
 import s from "./reader.module.css";
 import { useReader } from "./Shell";
 import { Stories } from "./Stories";
@@ -34,7 +33,6 @@ function Preferences({ welcome }: { welcome: boolean }) {
           </>
         ) : (
           <>
-            <Install />
             <h2>{t.web.appearance}</h2>
             <div className={s.actions}>
               {[false, true].map((value) => (

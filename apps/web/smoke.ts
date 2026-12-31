@@ -12,6 +12,7 @@ for (const topic of [undefined, ...topics]) {
     const path = `/${locale}/explore${topic ? `/${topic}` : ""}`;
     const res = await fetch(site + path);
     const html = await res.text();
+    assert.ok(html.includes('aria-controls="install-help"'), path);
     assert.equal(res.status, 200, path);
     assert.ok(
       html.includes(
@@ -33,6 +34,11 @@ for (const locale of languages) {
     const response = await fetch(site + path);
     assert.equal(response.status, 200, path);
     const html = await response.text();
+    assert.ok(
+      html.includes('rel="manifest" href="/manifest.webmanifest"'),
+      path,
+    );
+    assert.ok(html.includes('aria-controls="install-help"'), path);
     assert.match(html, /name="robots" content="noindex/, path);
     assert.ok(html.includes(`href="${path}" aria-current="page"`), path);
   }
@@ -51,6 +57,20 @@ console.log(
 const manifestResponse = await fetch(`${site}/manifest.webmanifest`);
 assert.equal(manifestResponse.status, 200);
 const manifest = await manifestResponse.json();
+assert.equal(manifest.scope, "/");
+for (const size of [192, 512]) {
+  const icon = manifest.icons.find(
+    (item: { sizes: string; purpose?: string }) =>
+      item.sizes === `${size}x${size}` && !item.purpose,
+  );
+  assert.ok(icon, `Missing ${size}px app icon`);
+  const response = await fetch(site + icon.src);
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type") ?? "", /^image\/png/);
+  const png = Buffer.from(await response.arrayBuffer());
+  assert.equal(png.readUInt32BE(16), size);
+  assert.equal(png.readUInt32BE(20), size);
+}
 assert.equal(manifest.start_url, "/");
 assert.equal(manifest.display, "standalone");
 assert.ok(

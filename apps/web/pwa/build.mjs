@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import { validateDeployment } from "../lib/deployment.ts";
+
+if (process.env.VERCEL === "1") validateDeployment(process.env);
 
 // Generate before Next packages public files, independent of adapter output.
 const id = randomUUID();

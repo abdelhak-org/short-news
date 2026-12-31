@@ -48,16 +48,18 @@ test("feed preserves the Android wire format, topic filtering and failures", asy
   assert.equal((await app.inject("/feed")).statusCode, 503);
 });
 
-test("late imports lead the matching feed without changing publisher dates or bumping duplicates", async (t) => {
+test("feeds rank by publication, then latest import, without bumping duplicates", async (t) => {
   const store = memoryStore([]);
   const app = createServer(false, store);
   t.after(() => app.close());
   const first = { ...archive[0], id: "first" };
   const last = { ...first, id: "last", date: "2001-01-01T00:00:00Z" };
+  const tied = { ...first, id: "tied" };
   await store.insert(first);
+  await store.insert(tied);
   await store.insert(last);
   assert.equal(await store.insert(first), false);
   for (const path of ["/feed", `/feed?topics=${first.topics[0]}`]) {
-    assert.deepEqual((await app.inject(path)).json(), [last, first]);
+    assert.deepEqual((await app.inject(path)).json(), [tied, first, last]);
   }
 });

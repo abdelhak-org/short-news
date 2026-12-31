@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { X509Certificate } from "node:crypto";
 import {
   mkdirSync,
   mkdtempSync,
@@ -25,6 +26,12 @@ function write(path, data) {
   writeFileSync(target, data);
 }
 try {
+  if (process.argv.includes("--supabase-ca")) {
+    const ca = new X509Certificate(readFileSync(".local-db/supabase.crt"));
+    if (!ca.ca) throw Error("Expected a CA certificate");
+    // Serialize only the public certificate, never the input file or a key.
+    write("supabase.crt", ca.toString());
+  }
   const files = execFileSync(
     "git",
     [

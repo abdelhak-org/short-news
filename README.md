@@ -11,7 +11,7 @@ Use Node.js 24 and pnpm 11.27.0. Run `pnpm install --frozen-lockfile` from the r
 
 ## Next.js web reader
 
-Run `DATABASE_URL= pnpm api` for labeled archive samples, then `pnpm web` in a second terminal. Visit [Explore](http://localhost:3001/en/explore), [Entdecken](http://localhost:3001/de/explore) or [استكشف](http://localhost:3001/ar/explore). The root uses the saved language, then browser preferences. Open [Home](http://localhost:3001/en) to select interests. Settings manages interests, appearance and saved stories. Preferences and saved story snapshots live in IndexedDB for this browser. In production, open Settings for installation options.
+Run `DATABASE_URL= pnpm api` for labeled archive samples, then `pnpm web` in a second terminal. Visit [Explore](http://localhost:3001/en/explore), [Entdecken](http://localhost:3001/de/explore) or [استكشف](http://localhost:3001/ar/explore). The root uses the saved language, then browser preferences. Open [Home](http://localhost:3001/en) to select interests. Settings manages interests, appearance and saved stories. Preferences and saved story snapshots live in IndexedDB for this browser. Choose Install Short News below the header for a browser prompt or device instructions. Test installation with the production build over HTTPS on mobile.
 
 Use `pnpm web:build` followed by `pnpm web:start` for the production server. Set `API_ORIGIN` to the Fastify origin and `SITE_ORIGIN` to the public site origin in the web environment before deploying. Local defaults are in `apps/web/.env.example`. Server-rendered pages use the shared client directly. Browser requests to `/api/feed` forward to the same Fastify feed. Keep provider and database credentials in the backend.
 
@@ -53,7 +53,7 @@ Choose a language and at least one interest. Home shows matching archive samples
 
 The five historical samples in `shared/archive.ts` have hand-written summaries in English, German and Arabic. Each links to the original announcement. The app runs without credentials or a server.
 
-To test refresh with an Android emulator, start `pnpm api` and run `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 pnpm start` in another terminal. Use a development build that allows local HTTP. The app requests up to 30 full stories from `GET /feed?topics=science,world`. Omit topics for all stories. The server uses archive samples unless `DATABASE_URL` is set. Home and Explore refresh on opening, on demand and every 15 minutes while active. Saved uses local content independently.
+To test refresh with an Android emulator, start `pnpm api` and run `EXPO_PUBLIC_API_URL=http://10.0.2.2:3000 pnpm start` in another terminal. Use a development build that allows local HTTP. The app requests up to 30 full stories from `GET /feed?topics=science,world`. Omit topics for all stories. Feeds show the newest publication first. Ties use the latest import first (unknown import times last), then ascending story ID. The server uses archive samples unless `DATABASE_URL` is set. Home and Explore refresh on opening, on demand and every 15 minutes while active. Saved uses local content independently.
 
 ## Server imports
 

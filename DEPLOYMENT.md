@@ -56,6 +56,12 @@ Expo references cover [monorepos](https://docs.expo.dev/build-reference/build-wi
    The timestamped ZIP in `dist/` contains API source, shared contracts, the
    archive dependency, a Node entry point and npm manifests. It reads tracked
    TypeScript files from the working tree. Review local edits before packaging.
+   If your database URL references a local Supabase CA file, use
+   `node ops/package-hostinger.mjs --supabase-ca` to include the public
+   certificate from `.local-db/supabase.crt`. Set the hosted URL's
+   `sslrootcert` parameter to `supabase.crt` and start the service from the
+   extracted package root. Keep the rest of the connection URL in the
+   hosting environment. Leave the local environment file unchanged.
 2. On a Hostinger plan with Node.js support, create a dedicated API web app
    and upload that ZIP. Select Node 24, npm, entry file `server.js` and
    `npm start` if a start command is requested. No compilation is required.
@@ -73,6 +79,8 @@ Expo references cover [monorepos](https://docs.expo.dev/build-reference/build-wi
    Set `API_ORIGIN` to the Hostinger HTTPS origin without a path,
    `SITE_ORIGIN` to the public web origin and `NEXT_PUBLIC_OFFLINE_FEED=false`.
    Set separate origins for Preview and Production. Rebuild after changes.
+   When `VERCEL=1`, the build checks both HTTPS origins before generating
+   the service worker. Include `apps/web/lib/deployment.ts` in the release.
 5. Run `pnpm live:check` with both deployed origins exported in the shell.
    Check the localized pages, saved stories and offline assets before promoting
    the tested branch. Keep the prior API ZIP and web deployment for rollback.

@@ -1,19 +1,9 @@
 "use client";
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Messages } from "../lib/dictionaries";
 import s from "./reader.module.css";
 
 type Prompt = Event & { prompt: () => Promise<unknown> };
-const InstallContext = createContext<ReactNode>(null);
-export function Install() {
-  return useContext(InstallContext);
-}
 export function Pwa({
   children,
   t,
@@ -25,21 +15,29 @@ export function Pwa({
 }) {
   const [prompt, setPrompt] = useState<Prompt>();
   const [installed, setInstalled] = useState(false);
-  const [ios, setIos] = useState(false);
+  const [help, setHelp] = useState(false);
+  const [platform, setPlatform] = useState<
+    "ios" | "android" | "manual" | "https"
+  >("manual");
   const [offline, setOffline] = useState(false);
   const [waiting, setWaiting] = useState<ServiceWorker>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (process.env.NODE_ENV !== "production") return;
     const network = () => setOffline(!navigator.onLine);
     const offer = (event: Event) => {
       event.preventDefault();
       setPrompt(event as Prompt);
     };
     const done = () => setInstalled(true);
-    setIos(
-      /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+    setPlatform(
+      !window.isSecureContext
+        ? "https"
+        : /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+          ? "ios"
+          : /Android/i.test(navigator.userAgent)
+            ? "android"
+            : "manual",
     );
     setInstalled(
       matchMedia("(display-mode: standalone)").matches ||
@@ -52,47 +50,49 @@ export function Pwa({
     window.addEventListener("appinstalled", done);
     const events = new AbortController();
     const { signal } = events;
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker
-        .register("/sw.js", { updateViaCache: "none" })
-        .then(
-          (registration) => {
-            if (signal.aborted) return;
-            function check() {
-              if (registration.waiting && navigator.serviceWorker.controller)
-                setWaiting(registration.waiting);
-            }
-            function watch() {
-              const worker = registration.installing;
-              worker?.addEventListener(
-                "statechange",
+    if (process.env.NODE_ENV === "production") {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .register("/sw.js", { updateViaCache: "none" })
+          .then(
+            (registration) => {
+              if (signal.aborted) return;
+              function check() {
+                if (registration.waiting && navigator.serviceWorker.controller)
+                  setWaiting(registration.waiting);
+              }
+              function watch() {
+                const worker = registration.installing;
+                worker?.addEventListener(
+                  "statechange",
+                  () => {
+                    if (worker.state === "redundant" && !registration.active)
+                      setFailed(true);
+                    if (
+                      worker.state === "installed" &&
+                      navigator.serviceWorker.controller
+                    )
+                      setWaiting(worker);
+                  },
+                  { signal },
+                );
+              }
+              check();
+              watch();
+              registration.addEventListener("updatefound", watch, { signal });
+              document.addEventListener(
+                "visibilitychange",
                 () => {
-                  if (worker.state === "redundant" && !registration.active)
-                    setFailed(true);
-                  if (
-                    worker.state === "installed" &&
-                    navigator.serviceWorker.controller
-                  )
-                    setWaiting(worker);
+                  if (!document.hidden && navigator.onLine)
+                    void registration.update().catch(() => {});
                 },
                 { signal },
               );
-            }
-            check();
-            watch();
-            registration.addEventListener("updatefound", watch, { signal });
-            document.addEventListener(
-              "visibilitychange",
-              () => {
-                if (!document.hidden && navigator.onLine)
-                  void registration.update().catch(() => {});
-              },
-              { signal },
-            );
-          },
-          () => setFailed(true),
-        );
-    } else setFailed(true);
+            },
+            () => setFailed(true),
+          );
+      } else setFailed(true);
+    }
     return () => {
       events.abort();
       window.removeEventListener("online", network);
@@ -114,27 +114,49 @@ export function Pwa({
     );
     waiting.postMessage("activate");
   }
-  const install =
-    installed || process.env.NODE_ENV !== "production" ? null : prompt ? (
-      <div className={s.actions}>
-        <button
-          type="button"
-          onClick={() => {
-            void prompt.prompt().catch(() => setFailed(true));
-            setPrompt(undefined);
-          }}
-        >
-          {t.web.install}
-        </button>
-      </div>
-    ) : (
-      <details className={s.pwaHelp}>
-        <summary>{t.web.install}</summary>
-        {ios ? t.web.ios : t.web.manual}
-      </details>
-    );
+  async function install() {
+    if (!prompt) {
+      setHelp(!help);
+      return;
+    }
+    setPrompt(undefined);
+    try {
+      await prompt.prompt();
+    } catch {
+      setHelp(true);
+    }
+  }
   return (
-    <InstallContext.Provider value={install}>
+    <>
+      {!installed && (
+        <div className={s.pwaHelp}>
+          <button
+            type="button"
+            className={s.installButton}
+            onClick={install}
+            aria-expanded={prompt ? undefined : help}
+            aria-controls="install-help"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+            </svg>
+            {t.web.install}
+          </button>
+          <p id="install-help" hidden={!help}>
+            {t.web[platform]}
+          </p>
+        </div>
+      )}
       {offline && (
         <div role="status" className={s.warning}>
           {t.web.disconnected}{" "}
@@ -155,6 +177,6 @@ export function Pwa({
         </div>
       )}
       {children}
-    </InstallContext.Provider>
+    </>
   );
 }

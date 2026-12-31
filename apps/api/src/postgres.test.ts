@@ -41,22 +41,29 @@ test("migration, deduplication and topic filtering on disposable PostgreSQL", {
     assert.equal(await store.has(s.id), true);
     assert.equal(await store.insert(s), false);
   }
+  const newestFirst = [...archive].sort(
+    (a, b) => Date.parse(b.date) - Date.parse(a.date),
+  );
   assert.deepEqual(
     await store.list(["science", "sports"]),
-    [...archive]
-      .reverse()
-      .filter((s) => s.topics.some((t) => t === "science" || t === "sports")),
-  );
-  assert.deepEqual(await store.list([]), [...archive].reverse());
-  await sql`UPDATE short_news.stories SET imported_at=NULL`;
-  assert.deepEqual(
-    await store.list([]),
-    [...archive].sort(
-      (a, b) =>
-        Date.parse(b.date) - Date.parse(a.date) || a.id.localeCompare(b.id),
+    newestFirst.filter((s) =>
+      s.topics.some((t) => t === "science" || t === "sports"),
     ),
   );
+  assert.deepEqual(await store.list([]), newestFirst);
+  await sql`UPDATE short_news.stories SET imported_at=NULL`;
   const late = { ...archive[0], id: "late", date: "2000-01-01T00:00:00Z" };
   await store.insert(late);
-  assert.deepEqual((await store.list([]))[0], late);
+  assert.deepEqual(await store.list([]), [...newestFirst, late]);
+
+  const tied = { ...newestFirst[0], id: "tied" };
+  await store.insert(tied);
+  assert.deepEqual(await store.list([]), [tied, ...newestFirst, late]);
+  await sql`UPDATE short_news.stories SET imported_at=NULL WHERE id='tied'`;
+  assert.deepEqual(await store.list([]), [
+    newestFirst[0],
+    tied,
+    ...newestFirst.slice(1),
+    late,
+  ]);
 });

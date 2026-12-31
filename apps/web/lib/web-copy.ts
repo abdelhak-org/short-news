@@ -7,7 +7,10 @@ export const web = {
     install: "Install Short News",
     manual:
       "Open the browser menu and choose Install app or Add to Home Screen if available.",
-    ios: "In Safari, tap Share, then Add to Home Screen.",
+    android:
+      "Open this site in Chrome. Tap ⋮, then Add to Home screen and Install. If you see Install app directly, tap it.",
+    ios: "Open this site in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.",
+    https: "Open the HTTPS version of this site to install the app.",
     update: "Update ready",
     reload: "Reload",
     unavailable: "Offline reading unavailable.",
@@ -35,7 +38,10 @@ export const web = {
     install: "Short News installieren",
     manual:
       "Wähle im Browsermenü „App installieren“ oder „Zum Startbildschirm hinzufügen“, falls verfügbar.",
-    ios: "Tippe in Safari auf „Teilen“ und dann auf „Zum Home-Bildschirm“.",
+    android:
+      "Öffne diese Seite in Chrome. Tippe auf ⋮, dann auf „Zum Startbildschirm hinzufügen“ und „Installieren“. Falls „App installieren“ direkt erscheint, tippe darauf.",
+    ios: "Öffne diese Seite in Safari. Tippe auf „Teilen“ und „Zum Home-Bildschirm“. Aktiviere „Als Web-App öffnen“, falls verfügbar, und tippe auf „Hinzufügen“.",
+    https: "Öffne die HTTPS-Version dieser Seite, um die App zu installieren.",
     update: "Update verfügbar",
     reload: "Neu laden",
     unavailable: "Offline-Lesen nicht verfügbar.",
@@ -63,7 +69,10 @@ export const web = {
     install: "تثبيت Short News",
     manual:
       "افتح قائمة المتصفح واختر تثبيت التطبيق أو الإضافة إلى الشاشة الرئيسية إن كان الخيار متاحًا.",
-    ios: "في سفاري اضغط على مشاركة ثم إضافة إلى الشاشة الرئيسية.",
+    android:
+      "افتح الموقع في Chrome واضغط على ⋮ ثم «إضافة إلى الشاشة الرئيسية» ثم «تثبيت». إذا ظهر خيار «تثبيت التطبيق» مباشرةً، فاضغط عليه.",
+    ios: "افتح الموقع في سفاري واضغط على «مشاركة» ثم «إضافة إلى الشاشة الرئيسية». فعّل «فتح كتطبيق ويب» إذا ظهر، ثم اضغط على «إضافة».",
+    https: "افتح الموقع عبر اتصال آمن باستخدام رابط HTTPS لتثبيت التطبيق.",
     update: "يتوفر تحديث",
     reload: "إعادة التحميل",
     unavailable: "القراءة دون اتصال غير متاحة.",
