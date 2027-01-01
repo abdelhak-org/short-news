@@ -9,9 +9,11 @@ export async function GET(request: Request) {
         redirect: "error",
       },
     );
+    const next = upstream.headers.get("X-Next-Cursor");
     return new Response(upstream.body, {
       status: upstream.status,
       headers: {
+        ...(next ? { "X-Next-Cursor": next } : {}),
         "Content-Type": "application/json",
         "Cache-Control": "no-store",
       },

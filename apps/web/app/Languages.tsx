@@ -19,7 +19,7 @@ export function Languages({
     document.cookie = `locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`;
   }, [locale]);
   return (
-    <nav dir="ltr" aria-label={label}>
+    <nav className={s.languages} dir="ltr" aria-label={label}>
       {languages.map((lang) => (
         <a
           className={s.languageLink}

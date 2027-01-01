@@ -8,7 +8,7 @@ const source = readFileSync(
   "utf8",
 );
 const origin = "https://reader.example";
-function worker(windows: number, html = "") {
+function worker(windows: number, html = "", css = "") {
   const stored = new Set<string>();
   const listeners: Record<string, (event: unknown) => void> = {};
   const current = "short-news-shell-new";
@@ -40,7 +40,8 @@ function worker(windows: number, html = "") {
         addAll: async (requests: Request[]) => {
           for (const request of requests) stored.add(request.url);
         },
-        match: async () => new Response(html),
+        match: async (url: string) =>
+          new Response(url === "/offline" ? html : css),
       }),
       keys: async () => [...keys],
       delete: async (key: string) => keys.delete(key),
@@ -133,4 +134,25 @@ test("an incomplete reader fails installation and preserves the old cache", asyn
   );
   assert.ok(keys.has("short-news-shell-old"));
   assert.ok(!keys.has("short-news-shell-new"));
+});
+
+test("offline reader precaches only local fonts referenced by its CSS", async () => {
+  const { dispatch } = worker(
+    1,
+    '<link href="/_next/static/chunks/site.css"><script src="/_next/static/app.js"></script>',
+    'src:url(../media/arabic.woff2);src:url("https://external.example/_next/static/other.woff2")',
+  );
+  await dispatch("install");
+  assert.equal(
+    await dispatch("fetch", "/_next/static/media/arabic.woff2", "cors"),
+    "new chunk",
+  );
+  assert.equal(
+    dispatch(
+      "fetch",
+      "https://external.example/_next/static/other.woff2",
+      "cors",
+    ),
+    undefined,
+  );
 });

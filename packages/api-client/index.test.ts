@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { FeedError, requestFeed } from "./index.ts";
+import { FeedError, requestFeed, requestFeedPage } from "./index.ts";
 
 test("browser and native requests preserve the feed URL and abort signal", async (t) => {
   const signal = new AbortController().signal;
@@ -42,5 +42,24 @@ test("HTTP errors, invalid feeds and cancellation remain distinguishable", async
   await assert.rejects(
     requestFeed("/api", []),
     (error) => error === cancellation,
+  );
+});
+
+test("next page requests preserve filters and reject repeated cursors", async (t) => {
+  const seen: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    seen.push(url);
+    return Response.json([], {
+      headers: seen.length > 1 ? { "X-Next-Cursor": "story-30" } : {},
+    });
+  });
+  assert.deepEqual(
+    await requestFeedPage("/api", ["tech", "ai"], undefined, "story-30"),
+    { feed: [], next: null },
+  );
+  assert.equal(seen[0], "/api/feed?topics=tech,ai&after=story-30");
+  await assert.rejects(
+    requestFeedPage("/api", [], undefined, "story-30"),
+    FeedError,
   );
 });

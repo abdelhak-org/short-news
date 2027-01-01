@@ -4,6 +4,46 @@ import { languages, topics } from "@short-news/contracts";
 import { apiOrigin, siteOrigin } from "./lib/origins.ts";
 
 const site = siteOrigin.origin;
+const robots = await (await fetch(`${site}/robots.txt`)).text();
+assert.ok(robots.includes(`Sitemap: ${site}/sitemap.xml`));
+const sitemap = await (await fetch(`${site}/sitemap.xml`)).text();
+const indexed = new Set(
+  [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]),
+);
+const ids: string[] = await (await fetch(`${apiOrigin}/story-ids`)).json();
+assert.equal(indexed.size, languages.length * (topics.length + 1 + ids.length));
+for (const id of ids) {
+  for (const locale of languages)
+    assert.ok(indexed.has(`${site}/${locale}/story/${id}`));
+}
+if (ids.length) {
+  const story = await (await fetch(`${apiOrigin}/stories/${ids[0]}`)).json();
+  for (const locale of languages) {
+    const path = `/story/${story.id}`;
+    const url = `${site}/${locale}${path}`;
+    const response = await fetch(url);
+    assert.equal(response.status, 200, url);
+    const html = await response.text();
+    assert.ok(html.includes(`rel="canonical" href="${url}"`), url);
+    assert.ok(html.includes('property="og:type" content="article"'), url);
+    assert.doesNotMatch(html, /name="robots" content="noindex/);
+    for (const lang of languages)
+      assert.ok(
+        html.includes(`hrefLang="${lang}" href="${site}/${lang}${path}"`),
+        url,
+      );
+    const json = html.match(
+      /<script type="application\/ld\+json">(.*?)<\/script>/s,
+    )?.[1];
+    assert.ok(json, url);
+    const [article, crumbs] = JSON.parse(json)["@graph"];
+    assert.equal(article.headline, story.text[locale][0]);
+    assert.equal(article.articleBody, story.text[locale][1]);
+    assert.equal(article.isBasedOn.url, story.url);
+    assert.equal(crumbs.itemListElement.at(-1).item, url);
+  }
+}
+assert.equal((await fetch(`${site}/ar/story/invalid_id`)).status, 404);
 for (const topic of [undefined, ...topics]) {
   const args = topic ? [topic] : [];
   const native = await requestFeed(apiOrigin, args);
@@ -21,6 +61,34 @@ for (const topic of [undefined, ...topics]) {
       path,
     );
     assert.ok(html.includes(`rel="canonical" href="${site}${path}"`), path);
+    assert.ok(indexed.has(site + path), path);
+    const published = native.filter((story) => !story.sample);
+    if (published.length) {
+      const json = html.match(
+        /<script type="application\/ld\+json">(.*?)<\/script>/s,
+      )?.[1];
+      assert.ok(json, path);
+      const collection = JSON.parse(json);
+      assert.equal(collection["@type"], "CollectionPage");
+      assert.deepEqual(
+        collection.mainEntity.itemListElement.map(
+          (item: { url: string }) => item.url,
+        ),
+        published.map((story) => `${site}/${locale}/story/${story.id}`),
+      );
+    }
+    for (const story of native)
+      if (!story.sample)
+        assert.ok(html.includes(`href="/${locale}/story/${story.id}"`), path);
+    assert.ok(
+      html.includes(`property="og:url" content="${site}${path}"`),
+      path,
+    );
+    assert.ok(
+      html.includes(`property="og:image" content="${site}/icons/icon-512.png"`),
+      path,
+    );
+    assert.ok(html.includes('name="twitter:card" content="summary"'), path);
     assert.deepEqual(
       [...html.matchAll(/<article id="([^"]+)"/g)].map((m) => m[1]),
       native.map((s) => s.id),

@@ -1,10 +1,11 @@
 "use client";
-import { requestFeed } from "@short-news/api-client";
 import { type Topic, topics } from "@short-news/contracts";
-import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { refreshInterval } from "../lib/refresh";
+import { LoadMore, useFeedPages } from "./FeedPages";
+import { EmptyFeed, FeedSkeleton } from "./FeedState";
+import { FeedStatus } from "./FeedStatus";
+import { Icon } from "./Icon";
 import s from "./reader.module.css";
 import { useReader } from "./Shell";
 import { Stories } from "./Stories";
@@ -23,7 +24,7 @@ function Preferences({ welcome }: { welcome: boolean }) {
     );
   }
   return (
-    <div className={s.setup}>
+    <div className={welcome ? s.setup : `${s.setup} ${s.settings}`}>
       <section>
         <h1>{welcome ? t.title : t.settings}</h1>
         {welcome ? (
@@ -49,17 +50,19 @@ function Preferences({ welcome }: { welcome: boolean }) {
             <h2>
               {t.saved} ({saved.length})
             </h2>
-            <div className={s.actions}>
-              <button
-                type="button"
-                disabled={!saved.length}
-                onClick={() => {
-                  if (window.confirm(t.web.confirm)) update({ saved: [] });
-                }}
-              >
-                {t.web.clear}
-              </button>
-            </div>
+            <p>{saved.length ? t.web.clearHint : t.web.saveHint}</p>
+            {saved.length > 0 && (
+              <div className={s.actions}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(t.web.confirm)) update({ saved: [] });
+                  }}
+                >
+                  {t.web.clear}
+                </button>
+              </div>
+            )}
           </>
         )}
       </section>
@@ -73,7 +76,7 @@ function Preferences({ welcome }: { welcome: boolean }) {
       >
         <h2>
           {t.interests}
-          <small>
+          <small dir="ltr" aria-live="polite">
             {chosen.length} / {topics.length}
           </small>
         </h2>
@@ -110,20 +113,12 @@ function Preferences({ welcome }: { welcome: boolean }) {
 
 function Home() {
   const { t, interests, locale, remember, recent } = useReader();
-  const query = useQuery({
-    queryKey: ["feed", interests],
-    queryFn: ({ signal }) => requestFeed("/api", interests, signal),
-    staleTime: 60000,
-    refetchInterval: refreshInterval,
-    refetchOnReconnect: "always",
-    retry: 1,
-  });
+  const { query, feed: loaded, first } = useFeedPages(interests);
   useEffect(() => {
-    if (query.data && query.dataUpdatedAt)
-      remember(query.data, interests, query.dataUpdatedAt);
-  }, [query.data, query.dataUpdatedAt, interests, remember]);
-  const feed = query.data ?? recent?.feed;
-  const lastDownload = query.dataUpdatedAt || recent?.at;
+    if (first) remember(first.feed, interests, first.at);
+  }, [first, interests, remember]);
+  const feed = loaded ?? recent?.feed;
+  const lastDownload = first?.at ?? recent?.at;
   return (
     <>
       <div className={s.title}>
@@ -131,13 +126,18 @@ function Home() {
         <button
           type="button"
           className={s.refresh}
-          disabled={query.isFetching}
+          disabled={query.isFetching || query.isPaused}
+          aria-busy={query.isFetching}
           onClick={() => query.refetch()}
         >
-          {query.isFetching ? t.loading : t.refresh}
+          <Icon name="refresh" />
+          {t.refresh}
         </button>
       </div>
-      <div className={s.topics}>
+      <nav className={s.topics} aria-label={t.web.topics}>
+        <Link className={s.topicLink} aria-current="page" href={`/${locale}`}>
+          {t.all}
+        </Link>
         {interests.map((id) => (
           <Link
             className={s.topicLink}
@@ -147,33 +147,29 @@ function Home() {
             {t.topics[id]}
           </Link>
         ))}
-        <Link className={s.noticeLink} href={`/${locale}/settings`}>
+        <Link className={s.topicLink} href={`/${locale}/settings`}>
           {t.settings}
         </Link>
-      </div>
-      {query.isError && (
-        <p role="alert" className={s.warning}>
-          {t.error}{" "}
-          <button type="button" onClick={() => query.refetch()}>
-            {t.retry}
-          </button>
-        </p>
-      )}
-      {lastDownload && (!query.data || query.isError || query.isPaused) ? (
+      </nav>
+      <FeedStatus query={query} hasFeed={!!feed} />
+      {lastDownload &&
+      (!query.data || query.isRefetchError || query.isPaused) ? (
         <p className={s.notice}>
           {t.web.downloaded} {new Date(lastDownload).toLocaleString(locale)}
         </p>
       ) : null}
-      {query.isPaused && !feed && <p>{t.web.missing}</p>}
       {feed?.length === 0 && (
-        <p>
-          {t.empty}{" "}
-          <Link className={s.noticeLink} href={`/${locale}/explore`}>
-            {t.showAll}
-          </Link>
-        </p>
+        <EmptyFeed
+          message={t.empty}
+          action={t.showAll}
+          href={`/${locale}/explore`}
+        />
       )}
-      {feed?.length ? <Stories feed={feed} title={t.title} /> : null}
+      {feed?.length ? (
+        <Stories feed={feed} title={t.title}>
+          <LoadMore query={query} />
+        </Stories>
+      ) : null}
     </>
   );
 }
@@ -181,11 +177,15 @@ function Home() {
 export function Personal({ view }: { view: "home" | "settings" | "saved" }) {
   const { ready, interests, saved, t, locale } = useReader();
   return (
-    <main className={s.page}>
+    <main id="main-content" tabIndex={-1} className={s.page}>
       {!ready ? (
-        <p className={s.notice} role="status">
-          {t.loading}
-        </p>
+        view === "settings" ? (
+          <p role="status" className={s.notice}>
+            {t.web.settingsLoading}
+          </p>
+        ) : (
+          <FeedSkeleton label={t.loading} />
+        )
       ) : view === "saved" ? (
         <>
           <div className={s.title}>
@@ -194,12 +194,12 @@ export function Personal({ view }: { view: "home" | "settings" | "saved" }) {
           {saved.length ? (
             <Stories title={t.saved} feed={saved} />
           ) : (
-            <p>
-              {t.none}{" "}
-              <Link className={s.noticeLink} href={`/${locale}/explore`}>
-                {t.explore}
-              </Link>
-            </p>
+            <EmptyFeed
+              saved
+              message={t.web.saveHint}
+              action={t.explore}
+              href={`/${locale}/explore`}
+            />
           )}
         </>
       ) : view === "settings" || !interests.length ? (

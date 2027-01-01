@@ -6,7 +6,10 @@ import { useStore } from "zustand";
 import { preferredLanguage } from "../../lib/locale";
 import { createReader } from "../../lib/reader";
 import { web } from "../../lib/web-copy";
+import { FeedMessage, FeedSkeleton } from "../FeedState";
+import { ReadingTime, ReadingTools } from "../ReadingTools";
 import s from "../reader.module.css";
+import { SourceLink } from "../SourceLink";
 
 export default function Offline() {
   const [store] = useState(() => createReader());
@@ -91,36 +94,40 @@ export default function Offline() {
         </p>
       )}
       {!ready ? (
-        <p>{t.loading}</p>
+        <FeedSkeleton label={t.loading} />
       ) : !items?.length ? (
-        <p>{showSaved ? t.none : labels.missing}</p>
+        <FeedMessage
+          icon={showSaved ? "saved" : "offline"}
+          message={showSaved ? labels.saveHint : labels.missing}
+        />
       ) : (
-        items.map((story) => (
-          <article key={story.id} id={story.id} className={s.story}>
-            <div className={s.meta}>
-              <strong>{t.topics[story.topics[0]]}</strong>
-              <time dateTime={story.date}>
-                {new Date(story.date).toLocaleDateString(locale, {
-                  timeZone: "UTC",
-                })}
-              </time>
-              {story.sample && <span>{t.sample}</span>}
-            </div>
-            <h2>{story.text[locale][0]}</h2>
-            <p>{story.text[locale][1]}</p>
-            <footer>
-              <bdi>{story.publisher}</bdi>
-              <a
-                className={s.sourceLink}
-                href={story.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t.source}
-              </a>
-            </footer>
-          </article>
-        ))
+        <section>
+          <ReadingTools key={String(showSaved)} locale={locale} />
+          {items.map((story) => (
+            <article key={story.id} id={story.id} className={s.story}>
+              <div className={s.meta}>
+                <strong>{t.topics[story.topics[0]]}</strong>
+                <time dateTime={story.date}>
+                  {new Date(story.date).toLocaleDateString(locale, {
+                    timeZone: "UTC",
+                    numberingSystem: "latn",
+                  })}
+                </time>
+                <ReadingTime
+                  locale={locale}
+                  text={story.text[locale].join(" ")}
+                />
+                {story.sample && <span>{t.sample}</span>}
+              </div>
+              <h2>{story.text[locale][0]}</h2>
+              <p>{story.text[locale][1]}</p>
+              <footer>
+                <bdi>{story.publisher}</bdi>
+                <SourceLink url={story.url} label={labels.source} />
+              </footer>
+            </article>
+          ))}
+        </section>
       )}
     </main>
   );

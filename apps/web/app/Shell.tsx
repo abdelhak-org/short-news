@@ -13,6 +13,7 @@ import {
 import { useStore } from "zustand";
 import type { Messages } from "../lib/dictionaries";
 import { createReader } from "../lib/reader";
+import { Icon } from "./Icon";
 import { Languages } from "./Languages";
 import { Pwa } from "./Pwa";
 import s from "./reader.module.css";
@@ -23,9 +24,13 @@ type Context = {
   store: ReturnType<typeof createReader>;
 };
 const ReaderContext = createContext<Context | null>(null);
-export function useReader() {
+export function useReaderContext() {
   const context = useContext(ReaderContext);
   if (!context) throw Error("Missing reader context");
+  return context;
+}
+export function useReader() {
+  const context = useReaderContext();
   return { ...context, ...useStore(context.store) };
 }
 export function Shell({
@@ -39,7 +44,8 @@ export function Shell({
 }) {
   const [store] = useState(() => createReader());
   const [client] = useState(() => new QueryClient());
-  const { dark, failed } = useStore(store);
+  const dark = useStore(store, (state) => state.dark);
+  const failed = useStore(store, (state) => state.failed);
   const path = usePathname().slice(locale.length + 1);
   useEffect(() => {
     void store.getState().hydrate();
@@ -50,9 +56,17 @@ export function Shell({
   return (
     <ReaderContext.Provider value={{ locale, t, store }}>
       <QueryClientProvider client={client}>
+        <a className={s.skip} href="#main-content">
+          {t.web.skip}
+        </a>
         <header className={s.header}>
           <div className={s.bar}>
-            <Link className={s.brand} href={`/${locale}`} dir="ltr">
+            <Link
+              prefetch={false}
+              className={s.brand}
+              href={`/${locale}`}
+              dir="ltr"
+            >
               <svg
                 viewBox="0 0 36 36"
                 width="36"
@@ -74,6 +88,7 @@ export function Shell({
                   return (
                     <Link
                       key={tab}
+                      prefetch={false}
                       href={`/${locale}${target}`}
                       aria-current={
                         path === target ||
@@ -82,6 +97,7 @@ export function Shell({
                           : undefined
                       }
                     >
+                      <Icon name={tab} />
                       {t[tab]}
                     </Link>
                   );

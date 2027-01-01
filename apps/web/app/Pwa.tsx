@@ -15,6 +15,7 @@ export function Pwa({
 }) {
   const [prompt, setPrompt] = useState<Prompt>();
   const [installed, setInstalled] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [help, setHelp] = useState(false);
   const [platform, setPlatform] = useState<
     "ios" | "android" | "manual" | "https"
@@ -23,6 +24,11 @@ export function Pwa({
   const [waiting, setWaiting] = useState<ServiceWorker>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    try {
+      setDismissed(sessionStorage.getItem("install-dismissed") === "1");
+    } catch {
+      // Storage may be disabled.
+    }
     const network = () => setOffline(!navigator.onLine);
     const offer = (event: Event) => {
       event.preventDefault();
@@ -128,7 +134,7 @@ export function Pwa({
   }
   return (
     <>
-      {!installed && (
+      {!installed && !dismissed && (
         <div className={s.pwaHelp}>
           <button
             type="button"
@@ -151,6 +157,21 @@ export function Pwa({
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
             </svg>
             {t.web.install}
+          </button>
+          <button
+            type="button"
+            className={s.dismiss}
+            aria-label={t.web.dismiss}
+            onClick={() => {
+              setDismissed(true);
+              try {
+                sessionStorage.setItem("install-dismissed", "1");
+              } catch {
+                // Keep it hidden until the page reloads.
+              }
+            }}
+          >
+            ×
           </button>
           <p id="install-help" hidden={!help}>
             {t.web[platform]}

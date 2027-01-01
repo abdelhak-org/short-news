@@ -11,14 +11,15 @@
     "test": "node --test lib/*.test.ts"
   },
   "dependencies": {
+    "@fontsource-variable/noto-sans-arabic": "^6.0.1",
     "@short-news/api-client": "workspace:*",
     "@short-news/contracts": "workspace:*",
     "@short-news/i18n": "workspace:*",
     "@tanstack/react-query": "^5",
-    "zustand": "^5",
     "next": "16.5.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zustand": "^5"
   },
   "devDependencies": {
     "@types/node": "^24",

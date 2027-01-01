@@ -18,6 +18,23 @@ async function installReader() {
         throw Error("Missing offline reader assets");
     }
     await cache.addAll([...chunks].map(reload));
+    // Font URLs in the built stylesheets are relative to the CSS chunk.
+    const fonts = new Set();
+    for (const chunk of chunks) {
+      if (!new URL(chunk).pathname.endsWith(".css")) continue;
+      const css = await (await cache.match(chunk)).text();
+      for (const [, path] of css.matchAll(
+        /url\(["']?([^"')]+\.woff2(?:\?[^"')]+)?)["']?\)/g,
+      )) {
+        const font = new URL(path, chunk);
+        if (
+          font.origin === self.location.origin &&
+          font.pathname.startsWith("/_next/static/")
+        )
+          fonts.add(font.href);
+      }
+    }
+    if (fonts.size) await cache.addAll([...fonts].map(reload));
   } catch (error) {
     await caches.delete(CACHE);
     throw error;

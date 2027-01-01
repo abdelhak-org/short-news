@@ -13,6 +13,17 @@ Use Node.js 24 and pnpm 11.27.0. Run `pnpm install --frozen-lockfile` from the r
 
 Run `DATABASE_URL= pnpm api` for labeled archive samples, then `pnpm web` in a second terminal. Visit [Explore](http://localhost:3001/en/explore), [Entdecken](http://localhost:3001/de/explore) or [استكشف](http://localhost:3001/ar/explore). The root uses the saved language, then browser preferences. Open [Home](http://localhost:3001/en) to select interests. Settings manages interests, appearance and saved stories. Preferences and saved story snapshots live in IndexedDB for this browser. Choose Install Short News below the header for a browser prompt or device instructions. Test installation with the production build over HTTPS on mobile.
 
+Home and Explore show up to 30 stories per batch. Readers choose when to load older stories. The reader pauses periodic refresh while multiple batches are open to keep the current order stable. Only the first batch is eligible for the automatic offline snapshot. Saving an individual story works in any batch.
+
+The API returns the same JSON array for each batch. When more stories exist, the `X-Next-Cursor` response header contains the last story ID. Pass it as `after` on the next request, keeping the same topics, e.g. `GET /feed?topics=science,world&after=story-30`. Stop when the header is absent. Deploy the API before the web reader to enable pagination.
+
+### Public news pages
+
+Each published summary has a stable URL at `/{locale}/story/{id}`. The Explore headlines link to those pages. The original source and share actions still point to the publisher. Personal pages remain excluded from search. The sitemap includes all public Explore routes and the latest 1,000 published story IDs across the three languages, excluding archive samples. Older URLs remain available.
+
+Deploy the API with `GET /story-ids` and `GET /stories/:id` before updating the web app. Set `SITE_ORIGIN` to the public web origin and `API_ORIGIN` to the API origin. Run `pnpm --filter web smoke` against those origins to check the sitemap, canonical URLs, language links and structured data.
+
+
 Use `pnpm web:build` followed by `pnpm web:start` for the production server. Set `API_ORIGIN` to the Fastify origin and `SITE_ORIGIN` to the public site origin in the web environment before deploying. Local defaults are in `apps/web/.env.example`. Server-rendered pages use the shared client directly. Browser requests to `/api/feed` forward to the same Fastify feed. Keep provider and database credentials in the backend.
 
 ### Installation and offline reading

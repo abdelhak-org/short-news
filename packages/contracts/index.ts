@@ -46,9 +46,10 @@ export const storySchema = z.object({
   text: z.object({ en: translation, de: translation, ar: translation }),
 });
 export type Story = z.infer<typeof storySchema>;
+export const feedSize = 30;
 export const feedSchema = z
   .array(storySchema)
-  .max(30)
+  .max(feedSize)
   .refine(
     (items) => new Set(items.map((item) => item.id)).size === items.length,
     "Duplicate story ID",
